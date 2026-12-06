@@ -1,6 +1,8 @@
 # Kafka Access Log Reader
 
-A complete Kafka publishing demo with two Docker Compose services. A Python web server serves the page and publishes events. The broker runs the official `apache/kafka` image in KRaft mode.
+![Display messages](./apache-web-server/assets/imgs/display_messages.png)
+
+A complete Kafka publishing demo with two Docker Compose services. A Python web server serves the page and publishes events. The web service also reads the topic and archives each event in SQLite. The broker runs the official `apache/kafka` image in KRaft mode.
 
 ## Generate a log
 
@@ -22,6 +24,14 @@ docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
 ```
 
 Press `Ctrl+C` to exit the consumer and run `docker compose down` to stop the services.
+
+## Read archived logs from SQLite
+
+The web service saves events to `/data/access-logs.sqlite3` in the `log-data` Docker volume. The archive is updated in the background after publication and survives `docker compose down`.
+
+```sh
+docker compose exec web python -c 'import sqlite3; db = sqlite3.connect("/data/access-logs.sqlite3"); print(*[row[0] for row in db.execute("SELECT payload FROM access_logs ORDER BY rowid DESC LIMIT 10")], sep=chr(10))'
+```
 
 ## Use another broker
 
