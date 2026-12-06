@@ -1,39 +1,28 @@
-# Kafka Access log reader
+# Kafka Access Log Reader
 
-![Display messages](./apache-web-server/assets/imgs/display_messages.png)
-A simple kafka project using apache web server to read access logs using regex on a kafka-producer and a config kafka-consumer to deal with that data.
+A complete Kafka publishing demo with two Docker Compose services. A Python web server serves the page and publishes events. The broker runs the official `apache/kafka` image in KRaft mode.
 
-### Architeture
+## Generate a log
 
-- Apache web server
-- MySQL/MariaDB database
-- Kafka
-- Python 3.\*
+With Docker and Docker Compose installed, run this from the project directory:
 
-## Objective
+```sh
+docker compose up --build
+```
 
-Make a application using regex and python to read a log file, then storage the important data in MySQL/MariaDB database for distributed analysis, such as marketing, sales or support team.
+Open the site and click **Gerar log** (Generate log). Each click creates a simulated access log with an ID, UTC timestamp, HTTP method, path, and status code. The server publishes the JSON to `access-logs`, which Kafka creates on the first publish. The page displays the event and its offset after Kafka acknowledges it. [Open the local site](http://localhost:8080)
 
-Use this repository to populate Kafka topics with extracted log data including geolocation, IP addresses, timestamps, user agents, and more. The data can then be consumed and stored in a database for further analysis.
+## Read events from Kafka
 
-### Quickstart
+While Compose is running, open another terminal in the project directory and run:
 
-- Install _apache server_ by click on this [link to a tutorial made by official Ubuntu website](https://ubuntu.com/tutorials/install-and-configure-apache#1-overview).
+```sh
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server kafka:9092 --topic access-logs --from-beginning
+```
 
-- Install MySQL/MariaBD database by click on this [link to a tutorial made by official MariaDB website](https://mariadb.com/kb/en/installing-mariadb-deb-files/) of how install on a ubuntu machine.
+Press `Ctrl+C` to exit the consumer and run `docker compose down` to stop the services.
 
-- Install Kafka by follow this [Official Apache Kafka link over here.](https://kafka.apache.org/downloads)
-- Install Python 3.\* or download the source file [over here](https://www.python.org/downloads/)
+## Use another broker
 
-### Hands on
-
-Now everything is set up, start by this:
-
-- Kafka Zookeeper
-- Kafka topic
-- Kafka Python Producer
-- Kafka consumer
-- Apache Web Server
-- Database
-
-.
+The default address, `kafka:9092`, works on the Compose network. To use another broker, set `KAFKA_ADDRESS` to a `host:port` address reachable from the web container and rerun `docker compose up --build`. [Broker configuration in app.py](./app.py)

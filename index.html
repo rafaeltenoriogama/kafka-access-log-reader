@@ -1,22 +1,87 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Kafka access log reader project</title>
-    <link href="/apache-web-server/assets/css/style.css" rel="stylesheet" />
-  </head>
-  <body>
-    <h1>
-      Welcome <span id="usa"></span> / Bienvenido <span id="spain"></span> /
-      Bienvenue <span id="french"></span> / Seja bem-vindo
-      <span id="brasil"></span>
-    </h1>
-    <div class="container-main">
-      <img
-        src="/apache-web-server/assets/imgs/display_messages.png"
-        alt="Display Messages background image"
-      />
-    </div>
-  </body>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kafka Access Log Reader</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f1f5f4;
+      color: #172a25;
+      font: 1rem/1.6 system-ui, sans-serif;
+    }
+    main {
+      width: min(42rem, calc(100% - 2rem));
+      margin: clamp(2rem, 12vh, 7rem) auto;
+      padding: clamp(1.25rem, 5vw, 2.75rem);
+      border: 1px solid #d6e0dc;
+      border-radius: 1rem;
+      background: #fff;
+    }
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.15; }
+    button {
+      background: #12634d;
+      color: #fff;
+      font: inherit;
+      font-weight: 650;
+      padding: .65rem 1rem;
+      border: 0;
+      border-radius: .5rem;
+      cursor: pointer;
+    }
+    button:hover { background: #0c503e; }
+    button:disabled { opacity: .7; cursor: wait; }
+    :focus-visible { outline: 3px solid #12634d; outline-offset: 4px; }
+    #status:empty { display: none; }
+    pre {
+      margin-bottom: 0;
+      padding: 1rem;
+      border-radius: .5rem;
+      background: #f1f5f4;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kafka Access Log Reader</h1>
+    <p>Gere um log de acesso simulado e envie para o tópico <code>access-logs</code>.</p>
+    <button type="button" id="generate">Gerar log</button>
+    <p id="status" role="status"></p>
+    <pre id="result" hidden></pre>
+  </main>
+
+  <script>
+    const button = document.querySelector("#generate");
+    const status = document.querySelector("#status");
+    const result = document.querySelector("#result");
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      status.textContent = "Enviando log…";
+      result.hidden = true;
+
+      try {
+        const response = await fetch("/logs", { method: "POST" });
+        const data = await response.json();
+
+        if (!response.ok) {
+          status.textContent = data.error || "Falha ao enviar o log.";
+          return;
+        }
+
+        status.textContent = `Publicado em ${data.topic} (offset ${data.offset}).`;
+        result.textContent = JSON.stringify(data.log, null, 2);
+        result.hidden = false;
+      } catch {
+        status.textContent = "Falha ao obter a resposta do servidor.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
 </html>
